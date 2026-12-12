@@ -2,18 +2,18 @@
 
 > **AI 기반 개인화 데이트 코스 추천 서비스 백엔드 API 서버**
 
-## 📌 프로젝트 개요
+## 프로젝트 개요
 
 사용자의 취향(분위기, 음식, 예산, 기피 요소)과 실시간 기상청 단기예보, 이동 동선을 결합하여 최적의 데이트 코스를 제안하는 FastAPI 기반 백엔드 API 서버입니다.
 
-## 🛠 기술 스택
+## 기술 스택
 
 - **Framework:** Python 3, FastAPI, Uvicorn
 - **Database & ORM:** SQLite, SQLAlchemy
 - **Validation & Security:** Pydantic v2, JWT (`python-jose`), `bcrypt` (`passlib`)
 - **External API & Async HTTP:** `httpx` (기상청 단기예보 API, 카카오 모빌리티/로컬 API)
 
-## 🏗 아키텍처 및 주요 기능
+## 아키텍처 및 주요 기능
 
 1. **인증 및 보안 (`/auth`)**
    - `bcrypt` 단방향 비밀번호 해싱 및 `HS256` JWT Bearer 인증 구현
@@ -28,17 +28,33 @@
    - WGS84 위경도 좌표를 기상청 5km 격자 좌표(`nx, ny`)로 변환하는 투영 알고리즘 구현
    - 기상청 1일 8회 발표 주기 및 반영 지연 시간을 고려한 기준 시각 자동 보정
 
-## 🚀 로컬 실행 방법
+## 디렉토리 구조
 
-\`\`\`bash
+```text
+app/
+├── core/        # JWT 토큰 및 비밀번호 해싱 보안 모듈
+├── models/      # SQLAlchemy ORM 모델 (인증, 사용자 취향)
+├── routers/     # 도메인별 REST API 엔드포인트 (auth, user, course, chat, weather)
+├── schemas/     # Pydantic 요청/응답 검증 스키마
+├── services/    # 기상청 단기예보 격자 변환 및 외부 API 연동 비즈니스 로직
+├── database.py  # SQLite 연결 및 세션 의존성 주입
+└── main.py      # FastAPI 앱 초기화 및 라우터 통합
 
+```
+
+## 로컬 실행 방법
+
+```bash
 # 1. 패키지 설치
-
 pip install -r requirements.txt
 
 # 2. 서버 실행 (SQLite DB 및 테이블 자동 생성)
-
 uvicorn app.main:app --reload
-\`\`\`
+```
 
 - API 문서 (Swagger UI): `http://127.0.0.1:8000/docs`
+
+## API 명세 (Swagger UI)
+
+![Swagger UI 1](./images/swagger_1.png)
+![Swagger UI 2](./images/swagger_2.png)
