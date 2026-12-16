@@ -121,6 +121,16 @@ INFO:     127.0.0.1:51708 - "POST /course/generate HTTP/1.1" 200 OK
 
 - [x] 카카오 길찾기 직접 호출: 자동차 경로 정상, 도보(`priority=WALK`)는 `invalid priority` → 도보는 Haversine 추정으로 명시
 
+- [x] 회원가입 → 로그인(JWT 발급) → `/auth/me` → 취향 저장·조회 호출 확인 (로컬, Swagger UI)
+
+```text
+INFO:     127.0.0.1:50380 - "POST /auth/register HTTP/1.1" 201 Created
+INFO:     127.0.0.1:50383 - "POST /auth/login HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50436 - "GET /auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50446 - "POST /user/prefs HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50447 - "GET /user/prefs/demo01 HTTP/1.1" 200 OK
+```
+
 ## API 명세 (Swagger UI)
 
 ![Swagger UI 1](./images/swagger_1.png)
