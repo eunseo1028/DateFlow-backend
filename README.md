@@ -52,6 +52,8 @@
 | 챗봇        | POST   | `/chat/message`                 |
 | 기타        | GET    | `/health`                       |
 
+※ `GET /course/{course_id}`는 응답 형태만 있는 스텁(조회 기능 구현 예정)입니다. 구현한 엔드포인트는 8개입니다.
+
 ## 구현 범위와 한계
 
 | 구분                               | 상태                                                                                                                          |
@@ -61,7 +63,7 @@
 | AI 추천 모듈, 장소 데이터 서버(B2) | 팀원 담당 모듈로 **이 저장소에는 포함되어 있지 않음** (`AI_MODULE_PATH`, `B2_API_URL`로 연결)                                 |
 
 - 최종 데모는 지역을 성수·해운대로 고정하고 화면에 표시할 장소를 수동으로 선정했습니다.
-- 개선 방향: 자동차 경로 조회 실패 시 폴백 추가(현재는 도보만 대체), 임의 지역 입력 지원, 프론트엔드 연동, 자동화 테스트 작성
+- 개선 방향: 자동차 경로 조회 실패 시 대체 계산 추가(현재는 실패하면 값을 비움), 임의 지역 입력 지원, 프론트엔드 연동, 자동화 테스트 작성
 
 ## 디렉토리 구조
 
@@ -114,7 +116,7 @@ AI 추천 실패, B2/기본 폴백으로 전환: No module named 'agents'
 B2 장소 조회 실패 (카페 성수): All connection attempts failed
 B2 장소 조회 실패 (레스토랑 성수): All connection attempts failed
 ...
-POST /course/generate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51708 - "POST /course/generate HTTP/1.1" 200 OK
 ```
 
 - [x] 카카오 길찾기 직접 호출: 자동차 경로 정상, 도보(`priority=WALK`)는 `invalid priority` → 도보는 Haversine 추정으로 명시
