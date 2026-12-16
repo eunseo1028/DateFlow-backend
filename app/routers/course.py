@@ -13,9 +13,12 @@ from app.database import get_db
 from app.models.user import UserPreference
 from app.schemas.course import CourseItem, CourseRequest, CourseResponse, PlaceItem
 from app.services.weather import get_weather
+import logging
 
 load_dotenv()
 KAKAO_KEY = os.getenv("KAKAO_REST_API_KEY", "")
+
+logger = logging.getLogger(__name__)
 
 # AI 모듈 경로 설정 (선택적 연동)
 AI_PATH = os.getenv("AI_MODULE_PATH", "")
@@ -52,7 +55,8 @@ async def fetch_places(category: str, area: str) -> list[dict]:
                 data = res.json()
                 places = data.get("places", [])
             return places
-    except Exception:
+    except Exception as e:
+        logger.warning("B2 장소 조회 실패 (%s %s): %s", category, area, e)
         return []
 
 
@@ -79,34 +83,19 @@ async def calc_transport_minutes(lat1, lon1, lat2, lon2):
             )
             data = resp.json()
             car_minutes = round(data["routes"][0]["summary"]["duration"] / 60)
-    except Exception:
-        pass
+    except Exception as e:
+        logger.warning("카카오 자동차 경로 실패: %s", e)
 
-    # 도보 이동시간
-    walk_minutes = None
-    try:
-        async with httpx.AsyncClient(timeout=5.0) as client:
-            resp = await client.get(
-                "https://apis-navi.kakaomobility.com/v1/directions",
-                headers=headers,
-                params={
-                    "origin": f"{lon1},{lat1}",
-                    "destination": f"{lon2},{lat2}",
-                    "priority": "WALK",
-                },
-            )
-            data = resp.json()
-            walk_minutes = round(data["routes"][0]["summary"]["duration"] / 60)
-    except Exception:
-        # 폴백: 하버사인(Haversine) 직선거리 기반 도보 시간 계산
-        R = 6371000
-        phi1, phi2 = math.radians(lat1), math.radians(lat2)
-        dphi = math.radians(lat2 - lat1)
-        dlam = math.radians(lon2 - lon1)
-        a = math.sin(dphi / 2) ** 2 + math.cos(phi1) * math.cos(phi2) * math.sin(dlam / 2) ** 2
-        distance = R * 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
-        walk_minutes = round(distance / 67)
-
+    # 도보: 카카오 길찾기 API가 도보 모드를 지원하지 않아(invalid priority)
+    # Haversine 직선거리 기반으로 추정 (도보 67m/분 가정)
+    R = 6371000
+    phi1, phi2 = math.radians(lat1), math.radians(lat2)
+    dphi = math.radians(lat2 - lat1)
+    dlam = math.radians(lon2 - lon1)
+    a = math.sin(dphi / 2) ** 2 + math.cos(phi1) * math.cos(phi2) * math.sin(dlam / 2) ** 2
+    distance = R * 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
+    walk_minutes = round(distance / 67)
+    
     return car_minutes, walk_minutes
 
 
@@ -261,8 +250,8 @@ async def generate_course(req: CourseRequest, db: Session = Depends(get_db)):
                 )
                 ai_places[i].walk_minutes_to_next = walk_min if walk_min else 10
                 ai_places[i].car_minutes_to_next = car_min
-    except Exception:
-        pass
+    except Exception as e:
+        logger.warning("AI 추천 실패, B2/기본 폴백으로 전환: %s", e)
 
     # 5. A안 코스 구성 (AI 성공 시 AI 기반, 실패 시 B2/기본 폴백)
     cafe_budget = int(budget * 0.15)
